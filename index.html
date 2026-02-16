@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linear Hashing Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .controls-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .control-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-insert {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-insert:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #6b7280;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-reset:hover {
+            background: #4b5563;
+            transform: translateY(-2px);
+        }
+
+        .stats {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .visualization-area {
+            background: #fafafa;
+            padding: 30px;
+            border-radius: 8px;
+            min-height: 500px;
+        }
+
+        .buckets-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .bucket-unit {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .bucket {
+            background: white;
+            border: 3px solid #d1d5db;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 150px;
+            transition: all 0.3s;
+        }
+
+        .bucket.split-pointer {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+
+        .bucket-header {
+            font-weight: 700;
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bucket-label {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .split-marker {
+            background: #f59e0b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .bucket-items {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bucket-slot {
+            background: #f3f4f6;
+            border: 2px solid #e5e7eb;
+            border-radius: 4px;
+            padding: 8px;
+            text-align: center;
+            font-weight: 600;
+            color: #374151;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bucket-slot.filled {
+            background: #dbeafe;
+            border-color: #3b82f6;
+            color: #1e40af;
+        }
+
+        .bucket-slot.empty {
+            color: #d1d5db;
+            font-style: italic;
+        }
+
+        .overflow-chain {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .overflow-arrow {
+            font-size: 24px;
+            color: #ef4444;
+            font-weight: 700;
+        }
+
+        .overflow-block {
+            background: #fef2f2;
+            border: 3px solid #ef4444;
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 130px;
+        }
+
+        .overflow-header {
+            font-size: 12px;
+            color: #991b1b;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .log-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .log-title {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .log-entry {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+            border-left: 4px solid #667eea;
+            background: #f3f4f6;
+        }
+
+        .log-entry.success {
+            border-left-color: #10b981;
+            background: #d1fae5;
+        }
+
+        .log-entry.warning {
+            border-left-color: #f59e0b;
+            background: #fef3c7;
+        }
+
+        .log-entry.error {
+            border-left-color: #ef4444;
+            background: #fee2e2;
+        }
+
+        .log-entry.split {
+            border-left-color: #8b5cf6;
+            background: #ede9fe;
+            font-weight: 600;
+        }
+
+        .timestamp {
+            font-size: 11px;
+            color: #6b7280;
+            margin-right: 8px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .bucket-unit {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border: 2px solid #3b82f6;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .info-box h3 {
+            color: #1e40af;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-box ul {
+            list-style-position: inside;
+            color: #1e3a8a;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Linear Hashing Visualization</h1>
+            <p>Interactive Educational Tool - Algorithm Visualization</p>
+        </div>
+
+        <div class="main-content">
+            <div class="controls-panel">
+                <div class="control-group">
+                    <label for="keyInput">Enter Integer Key:</label>
+                    <input type="number" id="keyInput" placeholder="e.g., 42" step="1">
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-insert" onclick="insertKey()">Insert</button>
+                    <button class="btn-delete" onclick="deleteKey()">Delete</button>
+                </div>
+
+                <button class="btn-reset" onclick="resetHash()">Reset System</button>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Level (L):</span>
+                        <span class="stat-value" id="statLevel">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Split Pointer (sp):</span>
+                        <span class="stat-value" id="statSP">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Buckets:</span>
+                        <span class="stat-value" id="statBuckets">2</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Items:</span>
+                        <span class="stat-value" id="statItems">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Overflow Blocks:</span>
+                        <span class="stat-value" id="statOverflows">0</span>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h3>Algorithm Rules:</h3>
+                    <ul>
+                        <li>Bucket capacity: 3 items</li>
+                        <li>Split on NEW overflow creation</li>
+                        <li>Round-robin split pointer</li>
+                        <li>h(k) = k mod (2 × 2^L)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div>
+                <div class="visualization-area">
+                    <div id="bucketsContainer" class="buckets-container"></div>
+                </div>
+
+                <div class="log-panel">
+                    <div class="log-title">Operation Log</div>
+                    <div id="logContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Linear Hashing State
+        const BUCKET_CAPACITY = 3;
+        const INITIAL_BUCKETS = 2;
+
+        let Level = 0;
+        let splitPointer = 0;
+        let buckets = [];
+        let totalItems = 0;
+
+        // Bucket structure: { items: [], overflow: null }
+        // overflow: { items: [], next: null } - linked list of overflow blocks
+
+        function initializeHash() {
+            Level = 0;
+            splitPointer = 0;
+            buckets = [];
+            totalItems = 0;
+
+            for (let i = 0; i < INITIAL_BUCKETS; i++) {
+                buckets.push({
+                    items: [],
+                    overflow: null
+                });
+            }
+
+            updateVisualization();
+            updateStats();
+            addLog('System initialized with 2 buckets', 'success');
+        }
+
+        function hashFunction(key) {
+            // Basic hash: h(k) = k mod (InitialBuckets * 2^L)
+            let bucketIndex = key % (INITIAL_BUCKETS * Math.pow(2, Level));
+            
+            // Linear Hashing Logic: If h(k) < sp, re-hash using next level
+            if (bucketIndex < splitPointer) {
+                bucketIndex = key % (INITIAL_BUCKETS * Math.pow(2, Level + 1));
+            }
+            
+            return bucketIndex;
+        }
+
+        function insertKey() {
+            const input = document.getElementById('keyInput');
+            const key = parseInt(input.value);
+
+            if (isNaN(key)) {
+                addLog('Please enter a valid integer', 'error');
+                return;
+            }
+
+            // Check for duplicates
+            if (keyExists(key)) {
+                addLog(`Key ${key} already exists - duplicates not allowed`, 'warning');
+                input.value = '';
+                return;
+            }
+
+            const bucketIndex = hashFunction(key);
+            const bucket = buckets[bucketIndex];
+
+            let newOverflowCreated = false;
+
+            // Try to insert in main bucket
+            if (bucket.items.length < BUCKET_CAPACITY) {
+                bucket.items.push(key);
+                addLog(`Inserted ${key} into Bucket ${bucketIndex}`, 'success');
+            } else {
+                // Main bucket is full, check overflow chain
+                let current = bucket;
+                let overflowBlock = bucket.overflow;
+
+                // Traverse to find a slot or end of chain
+                while (overflowBlock !== null) {
+                    if (overflowBlock.items.length < BUCKET_CAPACITY) {
+                        overflowBlock.items.push(key);
+                        addLog(`Inserted ${key} into existing overflow of Bucket ${bucketIndex}`, 'success');
+                        break;
+                    }
+                    current = overflowBlock;
+                    overflowBlock = overflowBlock.next;
+                }
+
+                // If we reached the end, create NEW overflow block
+                if (overflowBlock === null) {
+                    const newOverflow = {
+                        items: [key],
+                        next: null
+                    };
+
+                    if (bucket.overflow === null) {
+                        bucket.overflow = newOverflow;
+                    } else {
+                        current.next = newOverflow;
+                    }
+
+                    newOverflowCreated = true;
+                    addLog(`Inserted ${key} - Created NEW overflow for Bucket ${bucketIndex}`, 'warning');
+                }
+            }
+
+            totalItems++;
+            input.value = '';
+
+            // CRITICAL: Split ONLY if new overflow was created
+            if (newOverflowCreated) {
+                performSplit();
+            }
+
+            updateVisualization();
+            updateStats();
+        }
+
+        function performSplit() {
+            const oldBucketIndex = splitPointer;
+            const oldBucket = buckets[oldBucketIndex];
+
+            addLog(`SPLIT: Splitting Bucket ${oldBucketIndex}`, 'split');
+
+            // CRITICAL FIX: Collect all items from the bucket being split BEFORE updating state
+            const allItems = [];
+            
+            // Collect items from main bucket
+            allItems.push(...oldBucket.items);
+            
+            // Collect items from overflow chain
+            let overflowBlock = oldBucket.overflow;
+            while (overflowBlock !== null) {
+                allItems.push(...overflowBlock.items);
+                overflowBlock = overflowBlock.next;
+            }
+
+            // Clear old bucket
+            oldBucket.items = [];
+            oldBucket.overflow = null;
+
+            // Create new bucket
+            const newBucketIndex = buckets.length;
+            buckets.push({
+                items: [],
+                overflow: null
+            });
+
+            // CRITICAL FIX: Update split pointer BEFORE redistributing items
+            // This ensures hashFunction() uses the correct state when rehashing
+            splitPointer++;
+
+            // Check if we've completed a round
+            const bucketsAtStartOfRound = INITIAL_BUCKETS * Math.pow(2, Level);
+            if (splitPointer >= bucketsAtStartOfRound) {
+                splitPointer = 0;
+                Level++;
+                addLog(`Round complete - Level increased to ${Level}, SP reset to 0`, 'split');
+            }
+
+            addLog(`Created Bucket ${newBucketIndex}, SP now = ${splitPointer}, L = ${Level}`, 'split');
+
+            // NOW redistribute all items with the updated hash function
+            for (const item of allItems) {
+                const newIndex = hashFunction(item);
+                const targetBucket = buckets[newIndex];
+
+                if (targetBucket.items.length < BUCKET_CAPACITY) {
+                    targetBucket.items.push(item);
+                } else {
+                    // Add to overflow
+                    insertIntoOverflow(targetBucket, item);
+                }
+            }
+
+            // Log the redistribution results
+            const oldBucketItems = buckets[oldBucketIndex].items.length;
+            const newBucketItems = buckets[newBucketIndex].items.length;
+            addLog(`Redistributed: Bucket ${oldBucketIndex} has ${oldBucketItems} items, Bucket ${newBucketIndex} has ${newBucketItems} items`, 'split');
+        }
+
+        function insertIntoOverflow(bucket, item) {
+            if (bucket.overflow === null) {
+                bucket.overflow = {
+                    items: [item],
+                    next: null
+                };
+            } else {
+                let current = bucket.overflow;
+                
+                // Find the last block with space or the end of the chain
+                while (true) {
+                    if (current.items.length < BUCKET_CAPACITY) {
+                        current.items.push(item);
+                        break;
+                    }
+                    
+                    if (current.next === null) {
+                        // Create new overflow block
+                        current.next = {
+                            items: [item],
+                            next: null
+                        };
+                        break;
+                    }
+                    
+                    current = current.next;
+                }
+            }
+        }
+
+        function deleteKey() {
+            const input = document.getElementById('keyInput');
+            const key = parseInt(input.value);
+
+            if (isNaN(key)) {
+                addLog('Please enter a valid integer to delete', 'error');
+                return;
+            }
+
+            const bucketIndex = hashFunction(key);
+            const bucket = buckets[bucketIndex];
+
+            addLog(`Searching for ${key} in Bucket ${bucketIndex}`, 'info');
+
+            // Try to find and remove from main bucket
+            let index = bucket.items.indexOf(key);
+            if (index !== -1) {
+                bucket.items.splice(index, 1);
+                totalItems--;
+                addLog(`Deleted ${key} from Bucket ${bucketIndex}`, 'success');
+                input.value = '';
+                updateVisualization();
+                updateStats();
+                return;
+            }
+
+            // Search in overflow chain
+            let overflowBlock = bucket.overflow;
+            let prevBlock = null;
+
+            while (overflowBlock !== null) {
+                index = overflowBlock.items.indexOf(key);
+                if (index !== -1) {
+                    overflowBlock.items.splice(index, 1);
+                    totalItems--;
+
+                    // If overflow block is now empty, remove it
+                    if (overflowBlock.items.length === 0) {
+                        if (prevBlock === null) {
+                            bucket.overflow = overflowBlock.next;
+                        } else {
+                            prevBlock.next = overflowBlock.next;
+                        }
+                    }
+
+                    addLog(`Deleted ${key} from overflow of Bucket ${bucketIndex}`, 'success');
+                    input.value = '';
+                    updateVisualization();
+                    updateStats();
+                    return;
+                }
+                prevBlock = overflowBlock;
+                overflowBlock = overflowBlock.next;
+            }
+
+            addLog(`Key ${key} not found in Bucket ${bucketIndex}`, 'error');
+            input.value = '';
+        }
+
+        function keyExists(key) {
+            const bucketIndex = hashFunction(key);
+            const bucket = buckets[bucketIndex];
+
+            if (bucket.items.includes(key)) {
+                return true;
+            }
+
+            let overflowBlock = bucket.overflow;
+            while (overflowBlock !== null) {
+                if (overflowBlock.items.includes(key)) {
+                    return true;
+                }
+                overflowBlock = overflowBlock.next;
+            }
+
+            return false;
+        }
+
+        function resetHash() {
+            if (confirm('Are you sure you want to reset the entire hash table?')) {
+                initializeHash();
+                document.getElementById('logContainer').innerHTML = '';
+                addLog('System reset complete', 'success');
+            }
+        }
+
+        function updateVisualization() {
+            const container = document.getElementById('bucketsContainer');
+            container.innerHTML = '';
+
+            buckets.forEach((bucket, index) => {
+                const bucketUnit = document.createElement('div');
+                bucketUnit.className = 'bucket-unit';
+
+                // Main bucket
+                const bucketDiv = document.createElement('div');
+                bucketDiv.className = 'bucket';
+                if (index === splitPointer) {
+                    bucketDiv.classList.add('split-pointer');
+                }
+
+                const header = document.createElement('div');
+                header.className = 'bucket-header';
+                
+                const label = document.createElement('span');
+                label.className = 'bucket-label';
+                label.textContent = `Bucket ${index}`;
+                header.appendChild(label);
+
+                if (index === splitPointer) {
+                    const marker = document.createElement('span');
+                    marker.className = 'split-marker';
+                    marker.textContent = 'SP';
+                    header.appendChild(marker);
+                }
+
+                bucketDiv.appendChild(header);
+
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'bucket-items';
+
+                for (let i = 0; i < BUCKET_CAPACITY; i++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'bucket-slot';
+                    if (i < bucket.items.length) {
+                        slot.classList.add('filled');
+                        slot.textContent = bucket.items[i];
+                    } else {
+                        slot.classList.add('empty');
+                        slot.textContent = '—';
+                    }
+                    itemsDiv.appendChild(slot);
+                }
+
+                bucketDiv.appendChild(itemsDiv);
+                bucketUnit.appendChild(bucketDiv);
+
+                // Overflow chain
+                let overflowBlock = bucket.overflow;
+                let overflowCount = 0;
+                while (overflowBlock !== null) {
+                    overflowCount++;
+
+                    const arrow = document.createElement('div');
+                    arrow.className = 'overflow-arrow';
+                    arrow.textContent = '→';
+                    bucketUnit.appendChild(arrow);
+
+                    const overflowDiv = document.createElement('div');
+                    overflowDiv.className = 'overflow-block';
+
+                    const overflowHeader = document.createElement('div');
+                    overflowHeader.className = 'overflow-header';
+                    overflowHeader.textContent = `Overflow ${overflowCount}`;
+                    overflowDiv.appendChild(overflowHeader);
+
+                    const overflowItems = document.createElement('div');
+                    overflowItems.className = 'bucket-items';
+
+                    for (let i = 0; i < BUCKET_CAPACITY; i++) {
+                        const slot = document.createElement('div');
+                        slot.className = 'bucket-slot';
+                        if (i < overflowBlock.items.length) {
+                            slot.classList.add('filled');
+                            slot.textContent = overflowBlock.items[i];
+                        } else {
+                            slot.classList.add('empty');
+                            slot.textContent = '—';
+                        }
+                        overflowItems.appendChild(slot);
+                    }
+
+                    overflowDiv.appendChild(overflowItems);
+                    bucketUnit.appendChild(overflowDiv);
+
+                    overflowBlock = overflowBlock.next;
+                }
+
+                container.appendChild(bucketUnit);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('statLevel').textContent = Level;
+            document.getElementById('statSP').textContent = splitPointer;
+            document.getElementById('statBuckets').textContent = buckets.length;
+            document.getElementById('statItems').textContent = totalItems;
+            
+            let overflowCount = 0;
+            buckets.forEach(bucket => {
+                let overflow = bucket.overflow;
+                while (overflow !== null) {
+                    overflowCount++;
+                    overflow = overflow.next;
+                }
+            });
+            document.getElementById('statOverflows').textContent = overflowCount;
+        }
+
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="timestamp">[${timestamp}]</span>${message}`;
+            
+            logContainer.insertBefore(entry, logContainer.firstChild);
+
+            // Limit log entries to 50
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // Handle Enter key for insertion
+        document.getElementById('keyInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                insertKey();
+            }
+        });
+
+        // Initialize on load
+        window.onload = function() {
+            initializeHash();
+        };
+    </script>
+</body>
+</html>
